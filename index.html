@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Математика аралы — интерактивті ойындар</title>
+<style>
+:root{--navy:#17324a;--blue:#176b87;--gold:#f5bd4f;--cream:#fff9e9;--green:#27845d;--red:#b33d35}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;color:var(--navy);background:linear-gradient(180deg,#8de0e8 0%,#eaf6d5 100%);min-height:100vh}
+main{max-width:1000px;margin:auto;padding:18px}
+header{text-align:center;padding:16px 10px}
+h1{font-size:clamp(28px,5vw,44px);margin:0 0 8px}
+header p{font-weight:600;margin:8px 0 14px}
+.score{display:inline-block;background:#fff7df;border:2px solid #e8bd57;border-radius:24px;padding:10px 18px;font-weight:bold}
+.island{max-width:850px;min-height:300px;margin:18px auto;border:8px solid #efffff;border-radius:42px;background:radial-gradient(ellipse,#f8e6a3 0 40%,#e8c66e 41% 50%,#269eaa 51%);box-shadow:0 12px #238b98;display:flex;align-items:center;justify-content:center;padding:24px;position:relative}
+.island:before,.island:after{content:"🌴";position:absolute;top:14px;font-size:48px}
+.island:before{left:5%}.island:after{right:5%}
+.chests{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;width:100%;max-width:700px;z-index:1}
+.chest{border:3px solid #895020;border-radius:16px;background:linear-gradient(#d99a43,#a85f28);color:#fff8df;min-height:130px;padding:12px 8px;font-weight:bold;font-size:17px;cursor:pointer;box-shadow:0 7px #75401f;transition:transform .18s,filter .18s}
+.chest:hover{transform:translateY(-5px);filter:brightness(1.08)}
+.chest span{display:block;font-size:42px;margin-bottom:5px}.chest small{display:block;font-size:12px;margin-top:5px}
+.panel{display:none;background:var(--cream);border:3px solid #e9bd57;border-radius:22px;padding:22px;margin:22px auto;box-shadow:0 9px 25px #174b5b22}
+.panel.active{display:block}.panel h2{margin:0 0 8px}.muted{color:#58717e}
+button,input{font:inherit}.action{border:0;border-radius:11px;background:#12617a;color:white;padding:12px 18px;font-weight:bold;cursor:pointer;margin:5px;transition:transform .15s,opacity .15s}
+.action:hover{transform:translateY(-2px)}.action:disabled{opacity:.4;cursor:not-allowed;transform:none}.secondary{background:#71818a}
+.feedback{font-weight:bold;min-height:26px;margin:12px 0}.good{color:var(--green)}.bad{color:var(--red)}
+.barbg{height:14px;background:#e5e9dd;border-radius:20px;overflow:hidden;margin:12px 0}.bar{height:100%;width:0;background:#45a979;transition:width .3s}
+.choice{display:block;width:100%;border:2px solid #ddd4bf;border-radius:11px;background:white;padding:13px;margin:8px 0;text-align:left;font-weight:bold;cursor:pointer}
+.choice:hover{border-color:#e4b84c;background:#fffdf6}
+.task{background:white;border:1px solid #e5ddc9;border-radius:14px;padding:16px;margin:12px 0}
+input{max-width:100%;width:150px;padding:11px;border:2px solid #bdcdd2;border-radius:9px;font-size:18px}
+.big{font-size:clamp(30px,6vw,50px);font-weight:900;margin:12px}
+.clues{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:14px 0}
+.clue{background:#dce8eb;border:2px dashed #9bb4bd;border-radius:12px;padding:12px;min-height:84px}
+.clue.open{background:#fff1bd;border:2px solid #e4b84c}
+.clue b{display:block;margin-bottom:6px}
+.hidden{display:none!important}
+footer{text-align:center;color:#315b6a;padding:18px;font-size:13px}
+@media(max-width:600px){main{padding:10px}.island{min-height:250px;padding:12px 7px;border-radius:28px}.chests{gap:7px}.chest{font-size:14px;min-height:112px;padding:8px 4px}.chest span{font-size:32px}.chest small{font-size:10px}.panel{padding:14px}}
+/* ===== Тапсырыс фабрикасы (барлық стиль fx- префиксімен) ===== */
+.fx{--ink:#23314f;position:relative;overflow:hidden;color:var(--ink);background:linear-gradient(160deg,#fff3c9,#d9f3ff 55%,#ffe3ef);border:4px solid var(--ink);border-radius:26px;padding:14px;font-family:"Trebuchet MS",Arial,sans-serif}
+.fx [hidden]{display:none!important}
+.fx-hud{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fx-chip{background:#fff;border:3px solid var(--ink);border-radius:30px;padding:7px 14px;font-weight:bold;box-shadow:0 3px 0 var(--ink)}
+.fx-stars{font-size:24px;line-height:1;letter-spacing:3px;color:#c9d2de}
+.fx-stars span{display:inline-block}
+.fx-stars .on{color:#ffb400;-webkit-text-stroke:1px #8a5a00;animation:fxStar .8s cubic-bezier(.2,1.6,.4,1)}
+.fx-sound{margin-left:auto;cursor:pointer;background:#c8f2d4;color:var(--ink)}
+.fx-sound[aria-pressed="false"]{background:#e3e6ec}
+.fx-track{position:relative;height:24px;background:#fff;border:3px solid var(--ink);border-radius:20px;overflow:hidden;margin:12px 0}
+.fx-fill{position:absolute;left:0;top:0;bottom:0;width:0;background:repeating-linear-gradient(45deg,#4ccb7a 0 12px,#7bdc8f 12px 24px);transition:width .6s}
+.fx-track b{position:relative;display:block;text-align:center;font-size:13px;line-height:18px}
+.fx-say{background:#fff;border:3px solid var(--ink);border-radius:18px;padding:10px 14px;font-weight:bold;text-align:center;margin:10px 0}
+.fx-note{font-size:12px;text-align:center;color:#5a6785;margin:-4px 0 8px}
+.fx-stage{border:4px solid var(--ink);border-radius:20px;overflow:hidden;background:#bfe9ff;scroll-margin-top:8px}
+.fx-stage svg.fx-scene{display:block;width:100%;height:auto}
+.fx-spin,.fx-smoke circle,.fx-needle,.fx-cloth,.fx-arm,.fx-worker,.fx-drill,.fx-lamp{transform-box:fill-box;transform-origin:center}
+.fx-smoke circle{opacity:0}
+.fx-run .fx-spin{animation:fxSpin 2s linear infinite}
+.fx-run .fx-smoke circle{animation:fxSmoke 1.8s ease-out infinite}
+.fx-run .fx-smoke circle:nth-child(2){animation-delay:.6s}
+.fx-run .fx-smoke circle:nth-child(3){animation-delay:1.2s}
+.fx-win{fill:#8fb7d4;transition:fill .3s}.fx-run .fx-win{fill:#ffe45c}
+.fx-run .fx-needle{animation:fxNeedle .18s linear infinite alternate}
+.fx-run .fx-drill{animation:fxNeedle .3s linear infinite alternate}
+.fx-run .fx-cloth{animation:fxCloth .5s ease-in-out infinite alternate}
+.fx-arm{transform-origin:0% 50%}
+.fx-run .fx-arm{animation:fxArm .35s ease-in-out infinite alternate}
+.fx-run .fx-worker{animation:fxBob .5s ease-in-out infinite alternate}
+.fx-run .fx-lamp{fill:#43d66b;animation:fxBlink .4s infinite alternate}
+.fx-belt{position:relative;height:84px;background:#ffd98a;border-top:4px solid var(--ink);overflow:hidden}
+.fx-band{position:absolute;left:0;right:0;bottom:23px;height:18px;border-block:3px solid var(--ink);background:repeating-linear-gradient(90deg,#4c5b78 0 22px,#8391ad 22px 32px)}
+.fx-rollers{position:absolute;left:0;right:0;bottom:2px;display:flex;justify-content:space-around}
+.fx-rollers i{width:20px;height:20px;border-radius:50%;border:3px solid var(--ink);background:linear-gradient(90deg,#dce3ef 42%,var(--ink) 42% 58%,#dce3ef 58%)}
+.fx-item{position:absolute;bottom:42px;left:-60px;width:38px;height:38px;opacity:0}
+.fx-run .fx-band{animation:fxBand .5s linear infinite}
+.fx-run .fx-rollers i{animation:fxSpin .7s linear infinite}
+.fx-run .fx-item{opacity:1;animation:fxMove 3s linear infinite}
+.fx-status{background:var(--ink);color:#fff;text-align:center;font-weight:bold;padding:8px}
+.fx-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.fx-card{background:#fff;border:3px solid var(--ink);border-radius:20px;padding:14px;box-shadow:0 5px 0 var(--ink);scroll-margin-top:8px}
+.fx-card h3{margin:0 0 8px;font-size:20px}
+.fx-order{background:#fffbe8;position:relative}
+.fx-arrive{animation:fxArrive .7s cubic-bezier(.2,1.3,.4,1)}
+.fx-tag{display:inline-block;background:#ff6f91;color:#fff;border-radius:20px;padding:4px 12px;font-size:12px;font-weight:bold;margin-bottom:8px}
+.fx-problem{font-size:clamp(19px,2.6vw,23px);font-weight:bold;line-height:1.4;margin:8px 0}
+.fx-step{font-size:14px;color:#4d5b7c;margin:6px 0 0}
+.fx-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fx .fx-form input{flex:1 1 130px;width:130px;font-size:26px;font-weight:bold;text-align:center;border:3px solid var(--ink);border-radius:14px;padding:8px}
+.fx input:focus-visible,.fx button:focus-visible{outline:4px solid #ff9f1c;outline-offset:2px}
+.fx-btn{font:inherit;font-weight:bold;font-size:18px;cursor:pointer;color:var(--ink);background:#ffd23f;border:3px solid var(--ink);border-radius:16px;padding:11px 20px;box-shadow:0 4px 0 var(--ink);transition:transform .12s}
+.fx-btn:hover:not(:disabled){transform:translateY(-2px)}
+.fx-btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.fx-btn:disabled{opacity:.45;cursor:not-allowed}
+.fx-green{background:#72df8d}.fx-blue{background:#9fdcff}
+.fx-fb{min-height:50px;margin:12px 0;border-radius:14px;padding:10px;font-weight:bold;background:#eef3fa}
+.fx-fb.ok{background:#d7f8df;color:#14602f}
+.fx-fb.no{background:#ffe6d6;color:#8c3b12}
+.fx-shake{animation:fxShake .45s}
+.fx-next{width:100%}
+.fx-store{margin-top:16px}
+.fx-prodbar{height:14px;border:2px solid var(--ink);border-radius:12px;overflow:hidden;background:#edf1f7}
+.fx-prodbar div{height:100%;width:0;background:#ffb21c;transition:width .4s}
+.fx-row{display:flex;align-items:center;gap:8px;margin-top:6px;animation:fxArrive .4s}
+.fx-row b{flex:0 0 66px;font-size:13px}
+.fx-row div{display:flex;flex:1;gap:3px;min-width:0}
+.fx-row svg{flex:1 1 0;min-width:0;max-width:34px;height:30px}
+.fx-total{text-align:center;font-size:clamp(22px,4vw,30px);font-weight:900;margin-top:10px;color:#14602f}
+.fx-start,.fx-final{text-align:center;margin-top:12px}
+.fx-start p{font-size:18px;font-weight:bold}
+.fx-start .fx-btn{font-size:22px;animation:fxPulse .8s ease-in-out 6 alternate}
+.fx-final{background:linear-gradient(#fff8d6,#fff)}
+.fx-final svg{width:150px;max-width:50%;animation:fxPulse 1s ease-in-out infinite alternate}
+.fx-final h3{font-size:clamp(22px,5vw,34px)}
+.fx-final .fx-stars{font-size:54px}
+.fx-bottom{text-align:center;margin-top:16px}
+.fx-praise{position:fixed;left:50%;top:42%;z-index:60;pointer-events:none;width:max-content;max-width:90vw;text-align:center;background:#ffd23f;color:#23314f;border:5px solid #23314f;border-radius:30px;padding:18px 28px;font:900 clamp(26px,6vw,46px) "Trebuchet MS",Arial,sans-serif;box-shadow:0 8px 0 #23314f;opacity:0;visibility:hidden}
+.fx-praise.show{visibility:visible;animation:fxPraise 2s forwards}
+.fx-confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:55}
+.fx-confetti i{position:absolute;top:-24px;width:11px;height:16px;animation:fxFall linear forwards}
+@keyframes fxSpin{to{transform:rotate(360deg)}}
+@keyframes fxSmoke{0%{opacity:.95;transform:translate(0,0) scale(.5)}100%{opacity:0;transform:translate(26px,-48px) scale(1.7)}}
+@keyframes fxNeedle{to{transform:translateY(11px)}}
+@keyframes fxCloth{to{transform:translateX(12px)}}
+@keyframes fxArm{to{transform:rotate(-10deg)}}
+@keyframes fxBob{to{transform:translateY(-4px)}}
+@keyframes fxBlink{to{opacity:.35}}
+@keyframes fxBand{to{background-position:32px 0}}
+@keyframes fxMove{from{left:-50px}to{left:100%}}
+@keyframes fxStar{0%{transform:scale(.2) rotate(-180deg)}60%{transform:scale(2)}100%{transform:scale(1)}}
+@keyframes fxArrive{from{opacity:0;transform:translateX(50px)}to{opacity:1;transform:none}}
+@keyframes fxShake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+@keyframes fxPulse{to{transform:scale(1.07)}}
+@keyframes fxPraise{0%{opacity:0;transform:translate(-50%,-50%) scale(.2) rotate(-12deg)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.15) rotate(4deg)}30%,80%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(0)}100%{opacity:0;transform:translate(-50%,-90%) scale(.9)}}
+@keyframes fxFall{to{transform:translate(var(--dx),108vh) rotate(720deg)}}
+@media(max-width:700px){.fx{padding:8px;border-width:3px}.fx-grid{grid-template-columns:1fr}.fx-chip{padding:5px 10px;font-size:14px}.fx-sound{margin-left:0}.fx-card{padding:11px}.fx-row b{flex-basis:56px;font-size:12px}.fx-row div{gap:1px}.fx-btn{width:100%}.fx-belt{height:76px}}
+.fx-choices{display:grid;gap:10px}
+.fx .fx-choice{width:100%;font-size:23px;background:#fff}
+.fx .fx-choice:nth-child(1){background:#ffe3ef}.fx .fx-choice:nth-child(2){background:#dff1ff}.fx .fx-choice:nth-child(3){background:#fff3c9}
+.fx .fx-choice.right{background:#72df8d;opacity:1}
+.fx .fx-choice.wrong{background:#ffc7a8}
+.fx-letters{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.fx-letters span{background:#eef3fa;border-radius:10px;padding:6px 10px;font-size:14px;font-weight:bold}
+.fx-keys,.fx-secrets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.fx-key{background:#e8edf5;border:3px dashed #8391ad;border-radius:14px;padding:10px 6px;text-align:center;font-weight:bold;min-width:0;overflow-wrap:anywhere}
+.fx-key b{display:block;margin-bottom:4px;font-size:14px}
+.fx-key.open{background:#fff1a8;border:3px solid #23314f;animation:fxFlip .7s}
+.fx-shackle{transition:transform .5s cubic-bezier(.2,1.6,.4,1)}
+.fx-lock rect{transition:fill .4s}
+.fx-lock.open .fx-shackle{transform:translate(9px,-13px) rotate(18deg)}
+.fx-lock.open rect{fill:#72df8d}
+.fx-lid,.fx-locks{transition:transform 1s cubic-bezier(.2,1.4,.4,1),opacity .5s}
+.fx-loot,.fx-rays{opacity:0;transition:opacity .8s .3s,transform 1s .3s cubic-bezier(.2,1.5,.4,1)}
+.fx-loot{transform:translateY(45px)}
+.fx-opened .fx-lid{transform:translateY(-68px)}
+.fx-opened .fx-locks{opacity:0}
+.fx-opened .fx-loot{opacity:1;transform:none}
+.fx-opened .fx-rays{opacity:1}
+.fx-opened .fx-rays g{animation:fxSpin 9s linear infinite}
+.fx-rays g{transform-origin:320px 130px}
+.fx-flame,.fx-twinkle{transform-box:fill-box;transform-origin:50% 100%;animation:fxFlame .4s ease-in-out infinite alternate}
+.fx-twinkle{transform-origin:center;animation-duration:.9s}
+.fx-hero{transition:transform 1.6s ease-in-out}
+.fx-hero>g{transform-box:fill-box}
+.fx-walk .fx-hero>g{animation:fxBob .22s ease-in-out infinite alternate}
+.fx-trail{opacity:0;transition:opacity .6s}.fx-trail.on{opacity:1}
+.fx-flag{opacity:0;transform:translateY(-40px);transition:opacity .4s,transform .6s cubic-bezier(.2,1.8,.4,1)}
+.fx-flag.on{opacity:1;transform:none}
+.fx-dig{opacity:0;transform:translateY(40px);transition:opacity .6s,transform 1s cubic-bezier(.2,1.6,.4,1)}
+.fx-found .fx-dig{opacity:1;transform:none}
+@keyframes fxFlame{to{transform:scale(.82,1.15)}}
+@keyframes fxFlip{0%{transform:rotateY(90deg) scale(.8)}100%{transform:none}}
+@media(max-width:700px){.fx-keys,.fx-secrets{gap:5px}.fx-key{font-size:12px;padding:8px 3px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>🏝️ Математика аралы</h1>
+<p>Сандықтарды аш, тапсырмаларды орында және математикалық шеберлігіңді көрсет!</p>
+<div class="score">⭐ Жалпы ұпай: <span id="score">0</span></div>
+</header>
+
+<section class="island">
+<div class="chests">
+<button class="chest" onclick="openPanel('a')"><span>📦</span>Формула құлпы<small>Формуланы тап</small></button>
+<button class="chest" onclick="openPanel('b')"><span>🏭</span>Тапсырыс фабрикасы<small>Өнім өндіріп, тапсырысты орында</small></button>
+<button class="chest" onclick="openPanel('c')"><span>🕵️</span>Өнімділік құпиясы<small>Құпия сандарды тап</small></button>
+</div>
+</section>
+
+<section id="a" class="panel">
+<h2>📦 «Формула құлпы»</h2>
+<p class="muted">Формуланы тап → құлыпты аш → сандықтың сырын біл!</p>
+<div class="fx">
+<div class="fx-hud">
+<div class="fx-chip">⭐ Ұпай: <span id="faPoints">0</span></div>
+<div class="fx-chip fx-stars" id="faStars" aria-label="Жұлдызшалар"><span>★</span><span>★</span><span>★</span></div>
+<button type="button" class="fx-chip fx-sound" aria-pressed="true">🔊 Дыбыс қосулы</button>
+</div>
+<div class="fx-track"><div class="fx-fill" id="faFill"></div><b id="faProgress"></b></div>
+<div class="fx-say" aria-live="polite">💬 <span id="faSay"></span></div>
+<div class="fx-note" hidden>Бұл құрылғыда қазақша дауыс табылмады. Сөздер экранда көрсетіледі.</div>
+
+<div class="fx-stage" id="faStage">
+<svg class="fx-scene" viewBox="0 0 640 280" role="img" aria-label="Үш құлыпты сиқырлы сандық">
+<rect width="640" height="280" fill="#3b3470"/>
+<g class="fx-rays" fill="#ffe98a" fill-opacity=".28"><g><path d="M320 130L620 130L612 200Z"/><path d="M320 130L580 280L538 337Z"/><path d="M320 130L470 390L405 418Z"/><path d="M320 130L320 430L250 422Z"/><path d="M320 130L170 390L114 348Z"/><path d="M320 130L60 280L32 215Z"/><path d="M320 130L20 130L28 60Z"/><path d="M320 130L60 -20L102 -76Z"/><path d="M320 130L170 -130L235 -158Z"/><path d="M320 130L320 -170L390 -162Z"/><path d="M320 130L470 -130L526 -88Z"/><path d="M320 130L580 -20L608 45Z"/></g></g>
+<ellipse cx="320" cy="268" rx="330" ry="38" fill="#7a5a9e"/>
+<path d="M84 112h12l-4 55h-4z" fill="#8a5a34"/><path class="fx-flame" d="M90 66q24 28 0 48-24-20 0-48z" fill="#ff9f1c"/><path class="fx-flame" d="M90 86q12 15 0 26-12-11 0-26z" fill="#ffe45c"/><path d="M544 112h12l-4 55h-4z" fill="#8a5a34"/><path class="fx-flame" d="M550 66q24 28 0 48-24-20 0-48z" fill="#ff9f1c"/><path class="fx-flame" d="M550 86q12 15 0 26-12-11 0-26z" fill="#ffe45c"/>
+<path class="fx-twinkle" d="M160 40l3.0 7.0 7.0 3.0-7.0 3.0-3.0 7.0-3.0-7.0-7.0-3.0 7.0-3.0z" fill="#fff6a8"/><path class="fx-twinkle" d="M480 24l4.2 9.799999999999999 9.799999999999999 4.2-9.799999999999999 4.2-4.2 9.799999999999999-4.2-9.799999999999999-9.799999999999999-4.2 9.799999999999999-4.2z" fill="#fff6a8"/><path class="fx-twinkle" d="M240 21l2.1 4.8999999999999995 4.8999999999999995 2.1-4.8999999999999995 2.1-2.1 4.8999999999999995-2.1-4.8999999999999995-4.8999999999999995-2.1 4.8999999999999995-2.1z" fill="#fff6a8"/><path class="fx-twinkle" d="M405 67l2.1 4.8999999999999995 4.8999999999999995 2.1-4.8999999999999995 2.1-2.1 4.8999999999999995-2.1-4.8999999999999995-4.8999999999999995-2.1 4.8999999999999995-2.1z" fill="#fff6a8"/><path class="fx-twinkle" d="M40 37l2.4 5.6 5.6 2.4-5.6 2.4-2.4 5.6-2.4-5.6-5.6-2.4 5.6-2.4z" fill="#fff6a8"/><path class="fx-twinkle" d="M600 47l2.6999999999999997 6.3 6.3 2.6999999999999997-6.3 2.6999999999999997-2.6999999999999997 6.3-2.6999999999999997-6.3-6.3-2.6999999999999997 6.3-2.6999999999999997z" fill="#fff6a8"/>
+<g class="fx-loot"><circle cx="230" cy="148" r="17" fill="#ffd23f" stroke="#8a5a00" stroke-width="3"/><circle cx="230" cy="148" r="8" fill="none" stroke="#f2a900" stroke-width="3"/><circle cx="258" cy="134" r="17" fill="#ffd23f" stroke="#8a5a00" stroke-width="3"/><circle cx="258" cy="134" r="8" fill="none" stroke="#f2a900" stroke-width="3"/><circle cx="286" cy="150" r="17" fill="#ffd23f" stroke="#8a5a00" stroke-width="3"/><circle cx="286" cy="150" r="8" fill="none" stroke="#f2a900" stroke-width="3"/><circle cx="312" cy="126" r="17" fill="#ffd23f" stroke="#8a5a00" stroke-width="3"/><circle cx="312" cy="126" r="8" fill="none" stroke="#f2a900" stroke-width="3"/><circle cx="342" cy="146" r="17" fill="#ffd23f" stroke="#8a5a00" stroke-width="3"/><circle cx="342" cy="146" r="8" fill="none" stroke="#f2a900" stroke-width="3"/><circle cx="370" cy="132" r="17" fill="#ffd23f" stroke="#8a5a00" stroke-width="3"/><circle cx="370" cy="132" r="8" fill="none" stroke="#f2a900" stroke-width="3"/><circle cx="400" cy="148" r="17" fill="#ffd23f" stroke="#8a5a00" stroke-width="3"/><circle cx="400" cy="148" r="8" fill="none" stroke="#f2a900" stroke-width="3"/><circle cx="272" cy="158" r="17" fill="#ffd23f" stroke="#8a5a00" stroke-width="3"/><circle cx="272" cy="158" r="8" fill="none" stroke="#f2a900" stroke-width="3"/><circle cx="326" cy="158" r="17" fill="#ffd23f" stroke="#8a5a00" stroke-width="3"/><circle cx="326" cy="158" r="8" fill="none" stroke="#f2a900" stroke-width="3"/><circle cx="382" cy="160" r="17" fill="#ffd23f" stroke="#8a5a00" stroke-width="3"/><circle cx="382" cy="160" r="8" fill="none" stroke="#f2a900" stroke-width="3"/><path d="M246 118l8-13h16l8 13-16 19z" fill="#57b8ff" stroke="#23314f" stroke-width="3" stroke-linejoin="round"/><path d="M302 98l8-13h16l8 13-16 19z" fill="#ff6f91" stroke="#23314f" stroke-width="3" stroke-linejoin="round"/><path d="M364 120l8-13h16l8 13-16 19z" fill="#72df8d" stroke="#23314f" stroke-width="3" stroke-linejoin="round"/></g>
+<g stroke="#23314f" stroke-width="5" stroke-linejoin="round">
+<path d="M185 160h270v98H185z" fill="#b86b2b"/>
+<path d="M215 160v98M425 160v98" stroke="#ffcf4a" stroke-width="16"/>
+<g class="fx-lid"><path d="M185 162v-30q0-48 60-48h150q60 0 60 48v30z" fill="#d98a3a"/><path d="M215 160v-66M425 160v-66" stroke="#ffcf4a" stroke-width="16"/><path d="M185 148h270" stroke="#ffcf4a" stroke-width="14"/></g>
+</g>
+<g class="fx-locks"><g class="fx-lock" id="faLock0" transform="translate(264 196)"><path class="fx-shackle" d="M-13 2v-13a13 13 0 0 1 26 0v13" fill="none" stroke="#dce3ef" stroke-width="7" stroke-linecap="round"/><rect x="-24" y="0" width="48" height="38" rx="8" fill="#ffd23f" stroke="#23314f" stroke-width="4"/><text y="27" text-anchor="middle" font-family="Arial" font-weight="bold" font-size="22" fill="#23314f">1</text></g><g class="fx-lock" id="faLock1" transform="translate(320 196)"><path class="fx-shackle" d="M-13 2v-13a13 13 0 0 1 26 0v13" fill="none" stroke="#dce3ef" stroke-width="7" stroke-linecap="round"/><rect x="-24" y="0" width="48" height="38" rx="8" fill="#ffd23f" stroke="#23314f" stroke-width="4"/><text y="27" text-anchor="middle" font-family="Arial" font-weight="bold" font-size="22" fill="#23314f">2</text></g><g class="fx-lock" id="faLock2" transform="translate(376 196)"><path class="fx-shackle" d="M-13 2v-13a13 13 0 0 1 26 0v13" fill="none" stroke="#dce3ef" stroke-width="7" stroke-linecap="round"/><rect x="-24" y="0" width="48" height="38" rx="8" fill="#ffd23f" stroke="#23314f" stroke-width="4"/><text y="27" text-anchor="middle" font-family="Arial" font-weight="bold" font-size="22" fill="#23314f">3</text></g></g>
+</svg>
+<div class="fx-status" id="faStatus" role="status"></div>
+</div>
+<div class="fx-card fx-start" id="faStartBox"><p>Сандықта 3 құлып бар. Дұрыс формула әр құлыпты ашады!</p><button type="button" class="fx-btn fx-green" id="faStart">▶ Ойынды бастау</button></div>
+<div id="faWork" hidden>
+<div class="fx-grid">
+<div class="fx-card fx-order" id="faCard"><span class="fx-tag" id="faTag"></span><h3 id="faTitle"></h3><p class="fx-problem" id="faProblem"></p>
+<div class="fx-letters"><span>A — жұмыс көлемі</span><span>V — өнімділік</span><span>t — уақыт</span></div></div>
+<div class="fx-card"><h3>🔑 Кілтті таңда</h3><div class="fx-choices" id="faChoices"></div><div class="fx-fb" id="faFeedback" role="status"></div><button type="button" class="fx-btn fx-green fx-next" id="faNext" disabled></button></div>
+</div>
+</div>
+<div class="fx-keys" id="faKeys"></div>
+<div class="fx-card fx-final" id="faFinal" hidden>
+<svg viewBox="0 0 120 140" aria-hidden="true"><g stroke="#23314f" stroke-width="4" stroke-linejoin="round"><path d="M34 4h22l16 48H50zM86 4H64L48 52h22z" fill="#ff6f91"/><circle cx="60" cy="90" r="44" fill="#ffd23f"/><circle cx="60" cy="90" r="32" fill="#ffe680"/><path d="m60 66 7 15 17 2-13 12 4 17-15-9-15 9 4-17-13-12 17-2z" fill="#ff9f1c"/></g></svg>
+<div class="fx-stars"><span class="on">★</span> <span class="on">★</span> <span class="on">★</span></div>
+<h3>🏆 «Формула білгірі» марапаты</h3>
+<p><b>Ашылған құлып: 3/3 · Ұпай: 3</b></p>
+</div>
+
+<div class="fx-bottom"><button type="button" class="fx-btn fx-blue" id="faRestart">🔄 Қайта бастау</button></div>
+</div>
+</section>
+
+<section id="b" class="panel">
+<h2>🏭 «Тапсырыс фабрикасы»</h2>
+<p class="muted">Тапсырысты оқы → есепте → тексер → фабриканы іске қос!</p>
+<div class="fx">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="fx-shirt" viewBox="0 0 40 40"><path d="M13 4 3 11l5 9 4-2v18h16V18l4 2 5-9-10-7c-2 6-12 6-14 0z" fill="#ff6f91" stroke="#23314f" stroke-width="2.5" stroke-linejoin="round"/><circle cx="20" cy="18" r="2" fill="#fff"/><circle cx="20" cy="26" r="2" fill="#fff"/></symbol>
+<symbol id="fx-part" viewBox="0 0 40 40"><path d="M33.5 16.4L38.3 17.1L38.3 22.9L33.5 23.6L32.1 27.0L35.0 30.9L30.9 35.0L27.0 32.1L23.6 33.5L22.9 38.3L17.1 38.3L16.4 33.5L13.0 32.1L9.1 35.0L5.0 30.9L7.9 27.0L6.5 23.6L1.7 22.9L1.7 17.1L6.5 16.4L7.9 13.0L5.0 9.1L9.1 5.0L13.0 7.9L16.4 6.5L17.1 1.7L22.9 1.7L23.6 6.5L27.0 7.9L30.9 5.0L35.0 9.1L32.1 13.0Z" fill="#57b8ff" stroke="#23314f" stroke-width="2.5" stroke-linejoin="round"/><circle cx="20" cy="20" r="6" fill="#fff" stroke="#23314f" stroke-width="2.5"/></symbol>
+</svg>
+
+<div class="fx-hud">
+<div class="fx-chip">⭐ Ұпай: <span id="fxPoints">0</span></div>
+<div class="fx-chip">📦 Өнім: <span id="fxCount">0</span></div>
+<div class="fx-chip fx-stars" id="fxStars" aria-label="Жұлдызшалар"><span>★</span><span>★</span></div>
+<button type="button" class="fx-chip fx-sound" aria-pressed="true">🔊 Дыбыс қосулы</button>
+</div>
+<div class="fx-track"><div class="fx-fill" id="fxFill"></div><b id="fxProgressText">Орындалған тапсырыс: 0/2</b></div>
+<div class="fx-say" aria-live="polite">💬 <span id="fxSay">«Ойынды бастау» батырмасын бас!</span></div>
+<div class="fx-note" hidden>Бұл құрылғыда қазақша дауыс табылмады. Сөздер экранда көрсетіледі.</div>
+
+<div class="fx-stage" id="fxStage">
+<svg class="fx-scene" viewBox="0 0 640 270" role="img" aria-label="Фабрика ғимараты, шебер және станок">
+<rect width="640" height="270" fill="#bfe9ff"/>
+<circle cx="590" cy="42" r="25" fill="#ffd23f" stroke="#f2a900" stroke-width="4"/>
+<g fill="#fff"><ellipse cx="300" cy="42" rx="42" ry="15"/><ellipse cx="325" cy="31" rx="25" ry="17"/><ellipse cx="500" cy="82" rx="36" ry="12"/></g>
+<rect y="228" width="640" height="42" fill="#8fd16a"/>
+<!-- ғимарат -->
+<g stroke="#23314f" stroke-width="4" stroke-linejoin="round">
+<path d="M50 120V46h30v74zM102 120V62h28v58z" fill="#c95b48"/>
+<path d="M47 46h36v12H47zM99 62h34v12H99z" fill="#fff"/>
+<path d="M22 232V116l62 34v-34l62 34v-34l62 34v82z" fill="#ff9966"/>
+<rect x="95" y="190" width="44" height="42" rx="5" fill="#7a4b36"/>
+<g class="fx-win"><rect x="38" y="164" width="34" height="28" rx="5"/><rect x="161" y="164" width="34" height="28" rx="5"/></g>
+<rect x="62" y="150" width="110" height="25" rx="8" fill="#fff"/>
+</g>
+<text x="117" y="168" text-anchor="middle" font-family="Arial" font-weight="bold" font-size="15" fill="#23314f">ФАБРИКА</text>
+<g class="fx-smoke" fill="#fff"><circle cx="65" cy="38" r="12"/><circle cx="65" cy="38" r="10"/><circle cx="65" cy="38" r="13"/></g>
+<g class="fx-smoke" fill="#fff"><circle cx="116" cy="54" r="10"/><circle cx="116" cy="54" r="12"/><circle cx="116" cy="54" r="9"/></g>
+<!-- тісті дөңгелектер -->
+<svg x="218" y="95" width="52" height="52" overflow="visible"><g class="fx-spin"><use href="#fx-part" width="52" height="52"/></g></svg>
+<svg x="261" y="132" width="34" height="34" overflow="visible"><g class="fx-spin"><use href="#fx-part" width="34" height="34"/></g></svg>
+<!-- шебер -->
+<g class="fx-worker" stroke="#23314f" stroke-width="3.500" stroke-linejoin="round">
+<path d="M312 240v-60q0-26 32-26t32 26v60z" id="fxShirtColor" fill="#8e6cef"/>
+<path d="M326 176h36v64h-36z" fill="#ffd23f"/>
+<circle cx="344" cy="128" r="27" fill="#ffd3a8"/>
+<path d="M316 122q2-34 28-34t28 34q-28-14-56 0z" id="fxHat" fill="#ff5c8a"/>
+<g fill="#23314f" stroke="none"><circle cx="335" cy="129" r="3.500"/><circle cx="355" cy="129" r="3.500"/></g>
+<path d="M334 140q11 10 22 0" fill="none" stroke-linecap="round"/>
+</g>
+<path class="fx-arm" d="M368 178q22 22 62 14" fill="none" stroke="#ffd3a8" stroke-width="13" stroke-linecap="round"/>
+<!-- үстел -->
+<g stroke="#23314f" stroke-width="4" stroke-linejoin="round"><path d="M410 206h208v14H410z" fill="#c98b52"/><path d="M428 220v34M600 220v34" stroke-width="9" stroke-linecap="round"/></g>
+<!-- тігін машинасы -->
+<g id="fxSewing" stroke="#23314f" stroke-width="4" stroke-linejoin="round">
+<path d="M450 206v-18h140v18zM556 188v-62q0-14-14-14h-88q-14 0-14 14v30h28v-14h58v46z" fill="#34c6b3"/>
+<path class="fx-needle" d="M454 156v24" fill="none" stroke-linecap="round"/>
+<path class="fx-cloth" d="M412 206q20-18 44-12t34 12z" fill="#ff8fb1"/>
+<circle cx="574" cy="140" r="17" fill="#ffd23f"/><g class="fx-spin"><path d="M574 126v28M560 140h28"/></g>
+<path d="M505 112V92h22v20z" fill="#ff5c8a"/>
+<circle class="fx-lamp" cx="524" cy="128" r="6" fill="#ddd"/>
+</g>
+<!-- бөлшек жасайтын станок -->
+<g id="fxLathe" stroke="#23314f" stroke-width="4" stroke-linejoin="round" style="display:none">
+<path d="M448 206v-34h150v34z" fill="#6f87b5"/>
+<path d="M560 172v-72h-92v28h56v44z" fill="#ffb347"/>
+<g class="fx-drill"><path d="M476 128h22v18l-11 14-11-14z" fill="#dce3ef"/></g>
+<svg x="466" y="150" width="44" height="44" overflow="visible" stroke="none"><g class="fx-spin"><use href="#fx-part" width="44" height="44"/></g></svg>
+<circle class="fx-lamp" cx="542" cy="118" r="7" fill="#ddd"/>
+<circle cx="575" cy="189" r="7" fill="#ff5c8a"/>
+</g>
+</svg>
+<div class="fx-belt" id="fxBelt" aria-hidden="true">
+<div class="fx-band"></div><div class="fx-rollers"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+</div>
+<div class="fx-status" id="fxStatus" role="status">Фабрика тапсырыс күтіп тұр</div>
+</div>
+
+<div class="fx-card fx-start" id="fxStartBox">
+<p>Фабрикаға 2 тапсырыс келеді. Есепті шығарып, фабриканы іске қос!</p>
+<button type="button" class="fx-btn fx-green" id="fxStart">▶ Ойынды бастау</button>
+</div>
+
+<div id="fxWork" hidden>
+<div class="fx-grid">
+<div class="fx-card fx-order" id="fxOrder">
+<span class="fx-tag">📨 ЖАҢА ТАПСЫРЫС</span>
+<h3 id="fxTitle"></h3>
+<p class="fx-problem" id="fxProblem"></p>
+<p class="fx-step">📖 Есепті мұқият оқы.</p>
+</div>
+<div class="fx-card">
+<h3>🧮 Жауабыңды жаз</h3>
+<form class="fx-form" id="fxForm" novalidate>
+<input id="fxAnswer" type="text" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="?" aria-label="Есептің жауабы">
+<button type="submit" class="fx-btn" id="fxCheck">✔ Тексеру</button>
+</form>
+<div class="fx-fb" id="fxFeedback" role="status"></div>
+<button type="button" class="fx-btn fx-green fx-next" id="fxNext" disabled>Келесі тапсырма →</button>
+</div>
+</div>
+<div class="fx-card fx-store" id="fxStore" hidden>
+<h3 id="fxStoreTitle">📦 Дайын өнімдер қоймасы</h3>
+<div class="fx-prodbar"><div id="fxProdFill"></div></div>
+<div id="fxRows"></div>
+<div class="fx-total" id="fxTotal"></div>
+</div>
+</div>
+
+<div class="fx-card fx-final" id="fxFinal" hidden>
+<svg viewBox="0 0 120 140" aria-hidden="true"><g stroke="#23314f" stroke-width="4" stroke-linejoin="round"><path d="M34 4h22l16 48H50zM86 4H64L48 52h22z" fill="#ff6f91"/><circle cx="60" cy="90" r="44" fill="#ffd23f"/><circle cx="60" cy="90" r="32" fill="#ffe680"/><path d="m60 66 7 15 17 2-13 12 4 17-15-9-15 9 4-17-13-12 17-2z" fill="#ff9f1c"/></g></svg>
+<div class="fx-stars"><span class="on">★</span> <span class="on">★</span></div>
+<h3>🏆 «Фабриканың үздік шебері» марапаты</h3>
+<p><b>Орындалған тапсырыс: 2/2 · Ұпай: 4 · Дайын өнім: 112</b></p>
+<p>40 бұйым және 72 бөлшек дайын!</p>
+</div>
+
+<div class="fx-bottom"><button type="button" class="fx-btn fx-blue" id="fxRestart">🔄 Қайта бастау</button></div>
+</div>
+</section>
+
+<section id="c" class="panel">
+<h2>🕵️ «Жоғалған қазынаның ізімен»</h2>
+<p class="muted">Есепті шығар → белгіні аш → өнімділіке жет!</p>
+<div class="fx">
+<div class="fx-hud">
+<div class="fx-chip">⭐ Ұпай: <span id="fcPoints">0</span></div>
+<div class="fx-chip fx-stars" id="fcStars" aria-label="Жұлдызшалар"><span>★</span><span>★</span><span>★</span></div>
+<button type="button" class="fx-chip fx-sound" aria-pressed="true">🔊 Дыбыс қосулы</button>
+</div>
+<div class="fx-track"><div class="fx-fill" id="fcFill"></div><b id="fcProgress"></b></div>
+<div class="fx-say" aria-live="polite">💬 <span id="fcSay"></span></div>
+<div class="fx-note" hidden>Бұл құрылғыда қазақша дауыс табылмады. Сөздер экранда көрсетіледі.</div>
+
+<div class="fx-stage" id="fcStage">
+<svg class="fx-scene" viewBox="0 0 640 300" role="img" aria-label="Арал картасы және детектив">
+<rect width="640" height="300" fill="#4fc3d9"/>
+<g fill="none" stroke="#bdeef5" stroke-width="4" stroke-linecap="round"><path d="M22 40q12-10 24 0t24 0M560 270q12-10 24 0t24 0M290 28q12-10 24 0t24 0"/></g>
+<path d="M45 190Q20 80 150 55q90-30 185 15 110-52 225 5 80 65 40 140-55 80-190 62-110 30-220 0Q62 285 45 190Z" fill="#ffe29a" stroke="#d6a84f" stroke-width="7"/>
+<path d="M95 180Q80 100 170 85q80-18 160 22 100-48 195-2 52 45 20 100-60 48-165 30-100 30-195 0-85-2-90-55Z" fill="#9bd977"/>
+<path class="fx-trail" id="fcTrail0" d="M105 238Q80 175 190 172" fill="none" stroke="#8a4b22" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 16"/><path class="fx-trail" id="fcTrail1" d="M205 180Q250 250 330 235" fill="none" stroke="#8a4b22" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 16"/><path class="fx-trail" id="fcTrail2" d="M360 232Q440 230 480 170" fill="none" stroke="#8a4b22" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 16"/>
+<!-- пальма -->
+<g stroke="#23314f" stroke-width="3.5" stroke-linejoin="round"><path d="M138 165q16-45 4-85h16q18 45 2 85z" fill="#a8703f"/><path d="M150 80q-38-28-68 2 36-6 68-2zM150 80q-22-45-60-34 36 8 60 34zM150 80q18-48 60-34-36 6-60 34zM150 80q42-24 68 8-34-12-68-8z" fill="#2f9e4f"/></g>
+<!-- ескі сандық -->
+<g stroke="#23314f" stroke-width="3.5" stroke-linejoin="round"><path d="M352 215v-14q0-22 24-22h28q24 0 24 22v14z" fill="#a06432"/><path d="M352 215h76v30h-76z" fill="#8a5126"/><rect x="382" y="207" width="16" height="18" rx="3" fill="#ffd23f"/></g>
+<!-- жартас -->
+<path d="M505 172l18-62 32-30 30 24 22 68z" fill="#9aa5b8" stroke="#23314f" stroke-width="4" stroke-linejoin="round"/><path d="M540 100l12 24-8 20M578 128l-6 22" fill="none" stroke="#6f7b91" stroke-width="4"/>
+<!-- қазына -->
+<g class="fx-dig"><g transform="translate(192 -52) scale(.62)"><circle cx="230" cy="204" r="17" fill="#ffd23f" stroke="#8a5a00" stroke-width="3"/><circle cx="230" cy="204" r="8" fill="none" stroke="#f2a900" stroke-width="3"/><circle cx="258" cy="190" r="17" fill="#ffd23f" stroke="#8a5a00" stroke-width="3"/><circle cx="258" cy="190" r="8" fill="none" stroke="#f2a900" stroke-width="3"/><circle cx="286" cy="206" r="17" fill="#ffd23f" stroke="#8a5a00" stroke-width="3"/><circle cx="286" cy="206" r="8" fill="none" stroke="#f2a900" stroke-width="3"/><circle cx="312" cy="182" r="17" fill="#ffd23f" stroke="#8a5a00" stroke-width="3"/><circle cx="312" cy="182" r="8" fill="none" stroke="#f2a900" stroke-width="3"/><circle cx="342" cy="202" r="17" fill="#ffd23f" stroke="#8a5a00" stroke-width="3"/><circle cx="342" cy="202" r="8" fill="none" stroke="#f2a900" stroke-width="3"/><circle cx="370" cy="188" r="17" fill="#ffd23f" stroke="#8a5a00" stroke-width="3"/><circle cx="370" cy="188" r="8" fill="none" stroke="#f2a900" stroke-width="3"/><circle cx="400" cy="204" r="17" fill="#ffd23f" stroke="#8a5a00" stroke-width="3"/><circle cx="400" cy="204" r="8" fill="none" stroke="#f2a900" stroke-width="3"/><circle cx="272" cy="214" r="17" fill="#ffd23f" stroke="#8a5a00" stroke-width="3"/><circle cx="272" cy="214" r="8" fill="none" stroke="#f2a900" stroke-width="3"/><circle cx="326" cy="214" r="17" fill="#ffd23f" stroke="#8a5a00" stroke-width="3"/><circle cx="326" cy="214" r="8" fill="none" stroke="#f2a900" stroke-width="3"/><circle cx="382" cy="216" r="17" fill="#ffd23f" stroke="#8a5a00" stroke-width="3"/><circle cx="382" cy="216" r="8" fill="none" stroke="#f2a900" stroke-width="3"/><path d="M269 170l8-13h16l8 13-16 19z" fill="#57b8ff" stroke="#23314f" stroke-width="3" stroke-linejoin="round"/><path d="M336 172l8-13h16l8 13-16 19z" fill="#ff6f91" stroke="#23314f" stroke-width="3" stroke-linejoin="round"/><g stroke="#23314f" stroke-width="5"><path d="M220 206h200v64H220z" fill="#b86b2b"/><path d="M250 206v64M390 206v64" stroke="#ffcf4a" stroke-width="14"/></g></g><path class="fx-twinkle" d="M347 36l4.2 9.799999999999999 9.799999999999999 4.2-9.799999999999999 4.2-4.2 9.799999999999999-4.2-9.799999999999999-9.799999999999999-4.2 9.799999999999999-4.2z" fill="#fff6a8"/><path class="fx-twinkle" d="M442 35l3.0 7.0 7.0 3.0-7.0 3.0-3.0 7.0-3.0-7.0-7.0-3.0 7.0-3.0z" fill="#fff6a8"/><path class="fx-twinkle" d="M404 18l2.4 5.6 5.6 2.4-5.6 2.4-2.4 5.6-2.4-5.6-5.6-2.4 5.6-2.4z" fill="#fff6a8"/></g>
+<g transform="translate(185 115)"><g class="fx-flag" id="fcFlag0"><path d="M0 0v-44" stroke="#23314f" stroke-width="5"/><path d="M2-44h34l-9 11 9 11H2z" fill="#ff5c8a" stroke="#23314f" stroke-width="3"/><text x="14" y="-28" text-anchor="middle" font-family="Arial" font-weight="bold" font-size="15" fill="#fff">1</text></g></g><g transform="translate(438 238)"><g class="fx-flag" id="fcFlag1"><path d="M0 0v-44" stroke="#23314f" stroke-width="5"/><path d="M2-44h34l-9 11 9 11H2z" fill="#ff5c8a" stroke="#23314f" stroke-width="3"/><text x="14" y="-28" text-anchor="middle" font-family="Arial" font-weight="bold" font-size="15" fill="#fff">2</text></g></g><g transform="translate(590 108)"><g class="fx-flag" id="fcFlag2"><path d="M0 0v-44" stroke="#23314f" stroke-width="5"/><path d="M2-44h34l-9 11 9 11H2z" fill="#ff5c8a" stroke="#23314f" stroke-width="3"/><text x="14" y="-28" text-anchor="middle" font-family="Arial" font-weight="bold" font-size="15" fill="#fff">3</text></g></g>
+<!-- детектив -->
+<g class="fx-hero" id="fcHero"><g stroke="#23314f" stroke-width="3" stroke-linejoin="round">
+<path d="M-17 34V4q0-17 17-17t17 17v30z" fill="#b98a52"/><path d="M-9 34v10M9 34v10" stroke-width="7" stroke-linecap="round"/>
+<circle cy="-27" r="16" fill="#ffd3a8"/><path d="M-18-34q2-22 18-22t18 22z" fill="#7a5230"/><path d="M-24-34h48" stroke-width="6" stroke-linecap="round"/>
+<g fill="#23314f" stroke="none"><circle cx="-5" cy="-27" r="2.4"/><circle cx="7" cy="-27" r="2.4"/></g><path d="M-5-19q6 6 12 0" fill="none"/>
+<path d="M14 6l12 6" stroke-width="5"/><circle cx="34" cy="6" r="12" fill="#cdf3ff" stroke-width="5"/>
+</g></g>
+</svg>
+<div class="fx-status" id="fcStatus" role="status"></div>
+</div>
+<div class="fx-secrets" id="fcSecrets"></div>
+<div class="fx-card fx-start" id="fcStartBox"><p>Аралда қазына жасырылған. Оған жету үшін 3 белгіні тап!</p><button type="button" class="fx-btn fx-green" id="fcStart">▶ Ізді бастау</button></div>
+<div id="fcWork" hidden>
+<div class="fx-grid">
+<div class="fx-card fx-order" id="fcCard"><span class="fx-tag">🔍 ҚҰПИЯ ХАТ</span><h3 id="fcTitle"></h3><p class="fx-problem" id="fcProblem"></p><p class="fx-step">📖 Есепті мұқият оқы.</p></div>
+<div class="fx-card"><h3>🧮 Жауабыңды жаз</h3><form class="fx-form" id="fcForm" novalidate><input id="fcAnswer" type="text" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="?" aria-label="Есептің жауабы"><button type="submit" class="fx-btn" id="fcCheck">🔓 Белгіні ашу</button></form><div class="fx-fb" id="fcFeedback" role="status"></div><button type="button" class="fx-btn fx-green fx-next" id="fcNext" disabled></button></div>
+</div>
+</div>
+<div class="fx-card fx-final" id="fcFinal" hidden>
+<svg viewBox="0 0 120 140" aria-hidden="true"><g stroke="#23314f" stroke-width="4" stroke-linejoin="round"><path d="M34 4h22l16 48H50zM86 4H64L48 52h22z" fill="#ff6f91"/><circle cx="60" cy="90" r="44" fill="#ffd23f"/><circle cx="60" cy="90" r="32" fill="#ffe680"/><path d="m60 66 7 15 17 2-13 12 4 17-15-9-15 9 4-17-13-12 17-2z" fill="#ff9f1c"/></g></svg>
+<div class="fx-stars"><span class="on">★</span> <span class="on">★</span> <span class="on">★</span></div>
+<h3>🏆 «Үздік детектив» марапаты</h3>
+<p><b>Табылған белгі: 3/3 · Ұпай: 3</b></p><p>💎 Қазына табылды! 💰</p>
+</div>
+
+<div class="fx-bottom"><button type="button" class="fx-btn fx-blue" id="fcRestart">🔄 Қайта бастау</button></div>
+</div>
+</section>
+<div class="fx-praise" id="fxPraise" aria-hidden="true"></div>
+<div class="fx-confetti" id="fxConfetti" aria-hidden="true"></div>
+<footer>Мақсат — тапсырмаларды орындап, аралдың барлық құпиясын ашу!</footer>
+</main>
+<script>
+let score=0;
+function add(n){score+=n;document.getElementById('score').textContent=score}
+function openPanel(id){document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active');document.getElementById(id).scrollIntoView({behavior:'smooth',block:'start'});kit.stopSound()}
+
+/* ===== Үш ойынға ортақ дыбыс пен әсерлер ===== */
+const kit=(function(){
+ const $=id=>document.getElementById(id);
+ let soundOn=true,audio=null,utterance=null;
+ /* --- дыбыс: қате шықса да ойын жалғаса береді --- */
+ const synth=('speechSynthesis' in window && 'SpeechSynthesisUtterance' in window)?window.speechSynthesis:null;
+ function voices(){try{return synth?synth.getVoices():[]}catch(e){return[]}}
+ function kazakhVoice(){return voices().find(v=>/^(kk|kaz)([-_]|$)/i.test(v.lang)||/kazakh|қазақ/i.test(v.name))}
+ function updateNote(){const hide=!(soundOn&&(!synth||(voices().length&&!kazakhVoice())));document.querySelectorAll('.fx-note').forEach(n=>n.hidden=hide)}
+ function stopSound(){try{if(synth)synth.cancel()}catch(e){}}
+ function speak(sayId,text){
+  $(sayId).textContent=text;updateNote();
+  if(!soundOn||!synth)return;
+  try{
+   synth.cancel();
+   const voice=kazakhVoice();
+   /* басқа тілдің дауысы қазақша мәтінді бұрмалайды, сондықтан ол қолданылмайды */
+   if(!voice&&voices().length)return;
+   utterance=new SpeechSynthesisUtterance(text);
+   utterance.lang='kk-KZ';utterance.rate=.92;utterance.pitch=1.1;
+   if(voice)utterance.voice=voice;
+   synth.speak(utterance);
+  }catch(e){}
+ }
+ function chime(notes){
+  if(!soundOn)return;
+  try{
+   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+   audio=audio||new AC();if(audio.state==='suspended')audio.resume();
+   notes.forEach((freq,i)=>{
+    const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.12;
+    o.type='triangle';o.frequency.value=freq;
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.12,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.25);
+    o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+.27);
+   });
+  }catch(e){}
+ }
+ if(synth){try{synth.addEventListener('voiceschanged',updateNote)}catch(e){}}
+
+ function confetti(amount){
+  const box=$('fxConfetti'),colors=['#ff6f91','#ffd23f','#57b8ff','#72df8d','#a97cff','#ff9f1c'];
+  for(let i=0;i<amount;i++){
+   const p=document.createElement('i');
+   p.style.left=Math.random()*100+'%';p.style.background=colors[i%colors.length];
+   p.style.borderRadius=i%3===0?'50%':'2px';
+   p.style.setProperty('--dx',(Math.random()*200-100)+'px');
+   p.style.animationDuration=(2+Math.random()*1.8)+'s';p.style.animationDelay=Math.random()*.6+'s';
+   p.addEventListener('animationend',()=>p.remove());box.appendChild(p);
+  }
+ }
+ function praise(text){const p=$('fxPraise');p.textContent='🌟 '+text+' 🌟';replay(p,'show')}
+
+ document.querySelectorAll('.fx-sound').forEach(button=>button.addEventListener('click',()=>{
+  soundOn=!soundOn;
+  document.querySelectorAll('.fx-sound').forEach(b=>{b.setAttribute('aria-pressed',soundOn);b.textContent=soundOn?'🔊 Дыбыс қосулы':'🔇 Дыбыс өшірулі'});
+  if(!soundOn)stopSound();else chime([659,880]);
+  updateNote();
+ }));
+ function clearEffects(){$('fxConfetti').innerHTML='';$('fxPraise').classList.remove('show')}
+ function replay(el,cls){el.classList.remove(cls);void el.getBoundingClientRect();el.classList.add(cls)}
+ return {$,speak,stopSound,chime,confetti,praise,clearEffects,replay,show:el=>el.scrollIntoView({behavior:'smooth',block:'start'})};
+})();
+
+/* ===== Тапсырыс фабрикасы ===== */
+const factory=(function(){
+ const $=id=>document.getElementById(id);
+ const orders=[
+  {title:'1-тапсырыс: Тігін цехы',text:'Бір тігінші 1 сағатта 8 бұйым тігеді. Ол 5 сағатта неше бұйым тігеді?',answer:40,per:8,hours:5,icon:'#fx-shirt',unit:'бұйым',machine:'fxSewing',shirt:'#8e6cef',hat:'#ff5c8a',run:'🧵 Тігін машинасы жұмыс істеп жатыр…'},
+  {title:'2-тапсырыс: Бөлшек цехы',text:'Шебер сағатына 9 бөлшек жасаса. 8 сағатта неше бөлшек жасайды?',answer:72,per:9,hours:8,icon:'#fx-part',unit:'бөлшек',machine:'fxLathe',shirt:'#2f9e6b',hat:'#ffb400',run:'⚙️ Станок жұмыс істеп жатыр…'}
+ ];
+ const speech={
+  welcome:'Қош келдің, жас шебер! Бүгін біз фабрикадағы тапсырыстарды орындаймыз!',
+  correct:'Жарайсың! Өте жақсы! Сен нағыз шеберсің!',
+  next:'Керемет! Бірінші тапсырыс орындалды! Енді екінші тапсырысқа көшейік!',
+  final:'Құттықтаймын! Сен барлық тапсырысты орындадың! Бүгінгі жұмысың өте керемет!'
+ };
+ const praises=['Жарайсың!','Тамаша!','Керемет жұмыс!','Сен өте зерексің!','Нағыз шебер!'];
+ const supports=['Қайта байқап көр! Сенің қолыңнан келеді!','Берілме! Тағы бір рет есепте!','Асықпа! Есепті қайта оқып көр!'];
+ const POINTS=2;
+ const {speak:say,stopSound,chime,confetti,praise,clearEffects,replay,show}=kit;
+ const speak=text=>say('fxSay',text);
+ let index=0,solved=false,ready=false,finished=false,points=0,count=0,done=0,wrong=0,praiseNo=0,timers=[];
+
+ /* --- көрініс --- */
+ function later(fn,ms){timers.push(setTimeout(fn,ms))}
+ function clearTimers(){timers.forEach(clearTimeout);timers=[]}
+ function running(on){$('fxStage').classList.toggle('fx-run',on)}
+ function feedback(text,type){const f=$('fxFeedback');f.textContent=text;f.className='fx-fb'+(type?' '+type:'')}
+ function icon(ref){return '<svg viewBox="0 0 40 40" aria-hidden="true"><use href="'+ref+'"/></svg>'}
+ function stats(){
+  $('fxPoints').textContent=points;$('fxCount').textContent=count;
+  $('fxFill').style.width=done/orders.length*100+'%';
+  $('fxProgressText').textContent='Орындалған тапсырыс: '+done+'/'+orders.length;
+  [...$('fxStars').children].forEach((s,i)=>s.classList.toggle('on',i<done));
+ }
+ function setScene(o){
+  $('fxSewing').style.display=o.machine==='fxSewing'?'':'none';
+  $('fxLathe').style.display=o.machine==='fxLathe'?'':'none';
+  $('fxShirtColor').setAttribute('fill',o.shirt);$('fxHat').setAttribute('fill',o.hat);
+  const belt=$('fxBelt');belt.querySelectorAll('.fx-item').forEach(e=>e.remove());
+  for(let i=0;i<6;i++){
+   const item=document.createElement('div');item.className='fx-item';item.style.animationDelay=(-i*.5)+'s';
+   item.innerHTML=icon(o.icon).replace('<svg ','<svg width="38" height="38" ');belt.appendChild(item);
+  }
+ }
+ /* --- ойын барысы --- */
+ function openOrder(){
+  const o=orders[index];solved=false;ready=false;wrong=0;
+  setScene(o);running(false);
+  $('fxTitle').textContent=o.title;$('fxProblem').textContent=o.text;
+  $('fxAnswer').value='';$('fxAnswer').disabled=false;$('fxCheck').disabled=false;
+  $('fxNext').disabled=true;
+  $('fxNext').textContent=index<orders.length-1?'Келесі тапсырма →':'🏆 Марапатты алу';
+  $('fxStore').hidden=true;$('fxRows').innerHTML='';$('fxTotal').textContent='';$('fxProdFill').style.width='0%';
+  $('fxStatus').textContent='📨 Фабрикаға жаңа тапсырыс келді!';
+  feedback('Жауабыңды санмен жаз да, «Тексеру» батырмасын бас.');
+  replay($('fxOrder'),'fx-arrive');
+ }
+ function start(){
+  if(!$('fxStartBox').hidden){
+   $('fxStartBox').hidden=true;$('fxWork').hidden=false;
+   openOrder();chime([523,659,784]);speak(speech.welcome);
+  }
+ }
+ function check(event){
+  event.preventDefault();
+  if(solved||finished)return;
+  const input=$('fxAnswer'),value=input.value.trim(),o=orders[index];
+  if(!/^\d+$/.test(value)){feedback('✏️ Жауапты санмен жаз.','no');input.focus();return}
+  if(Number(value)!==o.answer){
+   wrong++;
+   let text='💪 '+supports[(wrong-1)%supports.length];
+   if(wrong>=2)text+=' Кеңес: 1 сағатта '+o.per+'. Осындай '+o.hours+' сағат бар. Көбейтуді қолдан.';
+   feedback(text,'no');replay($('fxFeedback'),'fx-shake');
+   $('fxSay').textContent=supports[(wrong-1)%supports.length];
+   chime([330,294]);input.select();return;
+  }
+  /* дұрыс жауап: ұпай бір-ақ рет беріледі */
+  solved=true;points+=POINTS;done++;add(POINTS);stats();
+  input.disabled=true;$('fxCheck').disabled=true;
+  const word=praises[praiseNo++%praises.length];
+  feedback('✅ '+word+' Жауап дұрыс. +'+POINTS+' ұпай. Фабриканың жұмысын бақыла!','ok');
+  praise(word);confetti(60);chime([523,659,784,1047]);speak(speech.correct);
+  produce(o);
+ }
+ function produce(o){
+  const base=count,step=650;
+  $('fxStore').hidden=false;
+  $('fxStoreTitle').textContent='📦 Дайын өнімдер қоймасы (1 сағатта '+o.per+' '+o.unit+')';
+  running(true);$('fxStatus').textContent=o.run;
+  later(()=>show($('fxStage')),900);
+  for(let h=1;h<=o.hours;h++){
+   later(()=>{
+    const row=document.createElement('div');row.className='fx-row';
+    row.innerHTML='<b>'+h+'-сағат</b><div>'+icon(o.icon).repeat(o.per)+'</div>';
+    $('fxRows').appendChild(row);
+    count=base+o.per*h;stats();
+    $('fxProdFill').style.width=h/o.hours*100+'%';
+    $('fxTotal').textContent=o.per*h+' '+o.unit;
+   },500+h*step);
+  }
+  later(()=>{
+   running(false);ready=true;
+   $('fxTotal').textContent=o.per+' × '+o.hours+' = '+o.answer+' '+o.unit;
+   $('fxStatus').textContent='🎉 Тапсырыс дайын: '+o.answer+' '+o.unit+'!';
+   feedback('✅ Тапсырыс орындалды: '+o.per+' × '+o.hours+' = '+o.answer+'. Енді жасыл батырманы бас.','ok');
+   $('fxNext').disabled=false;
+  },900+o.hours*step);
+ }
+ function next(){
+  if(!ready||finished)return;
+  ready=false;
+  if(index<orders.length-1){
+   index++;openOrder();chime([523,784]);speak(speech.next);show($('fxStage'));
+  }else{
+   finished=true;
+   $('fxWork').hidden=true;$('fxFinal').hidden=false;
+   $('fxStatus').textContent='🏆 Барлық тапсырыс орындалды!';
+   running(true);later(()=>running(false),6000);
+   confetti(160);chime([523,659,784,659,784,1047]);speak(speech.final);
+   show($('fxStage'));
+  }
+ }
+ function reset(){
+  clearTimers();stopSound();
+  if(points)add(-points); /* қайта ойнағанда ұпай қосарланбайды */
+  index=0;points=0;count=0;done=0;praiseNo=0;wrong=0;solved=false;ready=false;finished=false;
+  clearEffects();
+  $('fxStartBox').hidden=false;$('fxWork').hidden=true;$('fxFinal').hidden=true;
+  setScene(orders[0]);running(false);stats();
+  $('fxStatus').textContent='Фабрика тапсырыс күтіп тұр';
+  $('fxSay').textContent='«Ойынды бастау» батырмасын бас!';
+ }
+
+ $('fxStart').addEventListener('click',start);
+ $('fxForm').addEventListener('submit',check);
+ $('fxNext').addEventListener('click',next);
+ $('fxRestart').addEventListener('click',()=>{reset();start();show($('fxStage'))});
+ reset();
+ return {};
+})();
+
+/* ===== «Формула құлпы» және «Жоғалған қазына» ойындарының ортақ барысы ===== */
+function quest(cfg){
+ const {$,speak,stopSound,chime,confetti,praise,clearEffects,replay,show}=kit;
+ const p=cfg.prefix,el=name=>$(p+name),total=cfg.items.length;
+ const praises=['Жарайсың!','Тамаша!','Керемет жұмыс!','Сен өте зерексің!','Нағыз шебер!'];
+ const supports=['Қайта байқап көр! Сенің қолыңнан келеді!','Берілме! Тағы бір рет ойлан!','Асықпа! Тапсырманы қайта оқып көр!'];
+ let index=0,done=0,wrong=0,solved=false,ready=false,finished=false,timers=[];
+ const later=(fn,ms)=>timers.push(setTimeout(fn,ms));
+ function feedback(text,type){const f=el('Feedback');f.textContent=text;f.className='fx-fb'+(type?' '+type:'')}
+ function stats(){
+  el('Points').textContent=done;
+  el('Fill').style.width=done/total*100+'%';
+  el('Progress').textContent=cfg.progress+': '+done+'/'+total;
+  [...el('Stars').children].forEach((s,i)=>s.classList.toggle('on',i<done));
+ }
+ function open(){
+  solved=false;ready=false;wrong=0;
+  el('Next').disabled=true;
+  el('Next').textContent=index<total-1?cfg.nextText:cfg.lastText;
+  el('Status').textContent=cfg.waiting(index);
+  cfg.render(index,answer);
+  feedback(cfg.instruction);
+  replay(el('Card'),'fx-arrive');
+ }
+ /* жауапты тексеру: ұпай әр тапсырмаға бір-ақ рет беріледі */
+ function answer(correct){
+  if(solved||finished)return false;
+  if(!correct){
+   const text=supports[wrong%supports.length];wrong++;
+   feedback('💪 '+text+(wrong>=2?' Кеңес: '+cfg.items[index].hint:''),'no');
+   replay(el('Feedback'),'fx-shake');el('Say').textContent=text;chime([330,294]);
+   return false;
+  }
+  solved=true;done++;add(1);stats();
+  const word=praises[(done-1)%praises.length],step=index;
+  feedback('✅ '+word+' Жауап дұрыс. +1 ұпай','ok');
+  praise(word);confetti(50);chime([523,659,784,1047]);
+  speak(p+'Say',word+' '+cfg.items[step].voice);
+  later(()=>show(el('Stage')),900);
+  cfg.success(step,later);
+  later(()=>{ready=true;el('Next').disabled=false},cfg.delay);
+  return true;
+ }
+ function next(){
+  if(!ready||finished)return;
+  ready=false;
+  if(index<total-1){index++;open();chime([523,784]);speak(p+'Say',cfg.items[index].intro);show(el('Stage'));return}
+  finished=true;
+  el('Work').hidden=true;
+  el('Status').textContent=cfg.endStatus;
+  cfg.finish();
+  chime([523,659,784,659,784,1047]);speak(p+'Say',cfg.finalVoice);show(el('Stage'));
+  later(()=>{el('Final').hidden=false;confetti(150)},900);
+ }
+ function start(){
+  if(el('StartBox').hidden)return;
+  el('StartBox').hidden=true;el('Work').hidden=false;
+  open();chime([523,659,784]);speak(p+'Say',cfg.welcome);
+ }
+ function reset(){
+  timers.forEach(clearTimeout);timers=[];stopSound();clearEffects();
+  if(done)add(-done); /* қайта ойнағанда ұпай қосарланбайды */
+  index=0;done=0;wrong=0;solved=false;ready=false;finished=false;
+  el('StartBox').hidden=false;el('Work').hidden=true;el('Final').hidden=true;
+  el('Say').textContent=cfg.idle;el('Status').textContent=cfg.idleStatus;
+  cfg.clear();stats();
+ }
+ el('Start').addEventListener('click',start);
+ el('Next').addEventListener('click',next);
+ el('Restart').addEventListener('click',()=>{reset();start();show(el('Stage'))});
+ reset();
+ return {answer};
+}
+
+/* ===== Формула құлпы ===== */
+(function(){
+ const {$,replay}=kit;
+ const items=[
+  {name:'Өнімділік формуласы',ask:'Өнімділікті (V) қалай табамыз?',options:['A = V × t','V = A ÷ t','t = A ÷ V'],key:1,hint:'Өнімділікті табу үшін жұмыс көлемін уақытқа бөл.',voice:'Бірінші құлып ашылды!',intro:''},
+  {name:'Уақыт формуласы',ask:'Уақытты (t) қалай табамыз?',options:['t = A ÷ V','A = V × t','V = A ÷ t'],key:0,hint:'Уақытты табу үшін жұмыс көлемін өнімділікке бөл.',voice:'Екінші құлып ашылды!',intro:'Енді екінші құлыпқа көшейік!'},
+  {name:'Жұмыс көлемінің формуласы',ask:'Жұмыс көлемін (A) қалай табамыз?',options:['V = A ÷ t','t = A ÷ V','A = V × t'],key:2,hint:'Жұмыс көлемін табу үшін өнімділікті уақытқа көбейт.',voice:'Үшінші құлып ашылды!',intro:'Соңғы құлып қалды! Алға!'}
+ ];
+ const keyCards=()=>{$('faKeys').innerHTML=items.map((it,i)=>'<div class="fx-key" id="faKey'+i+'"><b>🔒 '+(i+1)+'-құлып</b><span>?</span></div>').join('')};
+ quest({
+  prefix:'fa',items,delay:1400,progress:'Ашылған құлып',
+  welcome:'Қош келдің, жас білгір! Дұрыс формуланы тауып, үш құлыпты аш!',
+  idle:'«Ойынды бастау» батырмасын бас!',idleStatus:'🔒 Сиқырлы сандық жабық тұр',
+  instruction:'Дұрыс формуласы бар батырманы бас.',
+  nextText:'Келесі құлып →',lastText:'🎁 Сандықты ашу',
+  waiting:i=>'🔒 '+(i+1)+'-құлып кілт күтіп тұр',
+  endStatus:'🎉 Формула сандығы ашылды!',
+  finalVoice:'Құттықтаймын! Сен үш құлыптың бәрін аштың! Сен нағыз формула білгірісің!',
+  render(i,answer){
+   const it=items[i];
+   $('faTag').textContent='🔐 '+(i+1)+'-ҚҰЛЫП';$('faTitle').textContent=it.name;$('faProblem').textContent=it.ask;
+   const box=$('faChoices');box.innerHTML='';
+   it.options.forEach((text,n)=>{
+    const b=document.createElement('button');b.type='button';b.className='fx-btn fx-choice';b.textContent=text;
+    b.addEventListener('click',()=>{
+     if(answer(n===it.key)){box.querySelectorAll('button').forEach(x=>x.disabled=true);b.classList.add('right')}
+     else if(n!==it.key){b.classList.add('wrong');replay(b,'fx-shake')}
+    });
+    box.appendChild(b);
+   });
+  },
+  success(i){
+   $('faLock'+i).classList.add('open');
+   const card=$('faKey'+i);card.classList.add('open');
+   card.innerHTML='<b>🔓 '+(i+1)+'-құлып</b><span>'+items[i].options[items[i].key]+'</span>';
+   $('faStatus').textContent='🔓 '+(i+1)+'-құлып ашылды!';
+  },
+  finish(){$('faStage').classList.add('fx-opened')},
+  clear(){
+   $('faStage').classList.remove('fx-opened');
+   items.forEach((it,i)=>$('faLock'+i).classList.remove('open'));
+   $('faChoices').innerHTML='';keyCards();
+  }
+ });
+})();
+
+/* ===== Жоғалған қазына ===== */
+(function(){
+ const {$}=kit;
+ const items=[
+  {q:'24 бөлшек 4 сағатта жасалды. Бір сағатта неше бөлшек жасалады?',a:6,secret:'Қазына бағы — пальма ағашының түбі.',hint:'Бөлшектер санын сағат санына бөл.',voice:'Бірінші белгі ашылды!',intro:''},
+  {q:'30 бөлшекті жасау керек. Өнімділік сағатына 5 бөлшек. Неше сағат қажет?',a:6,secret:'Қазына кілті — ескі сандықтың жанында.',hint:'Жұмыс көлемін өнімділікке бөл.',voice:'Екінші белгі ашылды!',intro:'Із әрі қарай кетті! Екінші белгіні ізде!'},
+  {q:'Өнімділік сағатына 6 бөлшек. 3 сағатта неше бөлшек жасалады?',a:18,secret:'Қазына орны — үлкен жартастың артында!',hint:'Өнімділікті уақытқа көбейт.',voice:'Үшінші белгі ашылды!',intro:'Қазына жақын қалды! Соңғы белгіні тап!'}
+ ];
+ const spots=[[105,205],[222,150],[322,215],[482,150]];
+ const move=n=>{$('fcHero').style.transform='translate('+spots[n][0]+'px,'+spots[n][1]+'px)'};
+ const game=quest({
+  prefix:'fc',items,delay:2100,progress:'Табылған белгі',
+  welcome:'Сәлем, жас детектив! Есептерді шығарып, аралдағы жоғалған қазынаны тап!',
+  idle:'«Ізді бастау» батырмасын бас!',idleStatus:'🗺️ Детектив саяхатқа дайын',
+  instruction:'Жауабыңды санмен жаз да, «Белгіні ашу» батырмасын бас.',
+  nextText:'Келесі белгіні іздеу →',lastText:'💎 Қазынаны қазып алу',
+  waiting:i=>'🔍 '+(i+1)+'-белгі ізделіп жатыр',
+  endStatus:'💎 ҚАЗЫНА ТАБЫЛДЫ!',
+  finalVoice:'Құттықтаймын! Сен қазынаны таптың! Сен өте тапқыр детективсің!',
+  render(i){
+   $('fcTitle').textContent=(i+1)+'-белгі';$('fcProblem').textContent=items[i].q;
+   $('fcAnswer').value='';$('fcAnswer').disabled=false;$('fcCheck').disabled=false;
+  },
+  success(i,later){
+   $('fcAnswer').disabled=true;$('fcCheck').disabled=true;
+   $('fcStage').classList.add('fx-walk');$('fcTrail'+i).classList.add('on');
+   $('fcStatus').textContent='👣 Детектив із бойымен келе жатыр…';
+   move(i+1);
+   later(()=>{
+    $('fcStage').classList.remove('fx-walk');$('fcFlag'+i).classList.add('on');
+    const card=$('fcSecret'+i);card.classList.add('open');
+    card.innerHTML='<b>🔓 '+(i+1)+'-белгі</b><span>'+items[i].secret+'</span>';
+    $('fcStatus').textContent='🚩 '+(i+1)+'-белгі табылды!';kit.chime([784,1047]);
+   },1700);
+  },
+  finish(){$('fcStage').classList.add('fx-found')},
+  clear(){
+   $('fcStage').classList.remove('fx-found','fx-walk');
+   items.forEach((it,i)=>{$('fcTrail'+i).classList.remove('on');$('fcFlag'+i).classList.remove('on')});
+   $('fcSecrets').innerHTML=items.map((it,i)=>'<div class="fx-key" id="fcSecret'+i+'"><b>🔒 '+(i+1)+'-белгі</b><span>Жабық</span></div>').join('');
+   move(0);
+  }
+ });
+ $('fcForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const input=$('fcAnswer'),value=input.value.trim();
+  if(input.disabled)return;
+  if(!/^\d+$/.test(value)){const f=$('fcFeedback');f.textContent='✏️ Жауапты санмен жаз.';f.className='fx-fb no';input.focus();return}
+  const step=parseInt($('fcTitle').textContent,10)-1;
+  if(!game.answer(Number(value)===items[step].a))input.select();
+ });
+})();
+</script>
+</body>
+</html>
